@@ -1,0 +1,3 @@
+[template]
+name = "swiftui-app"
+description = "SwiftUI @main App with ContentView, tests target, XcodeGen project.yml (default)"

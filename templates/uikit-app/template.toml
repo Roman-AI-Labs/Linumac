@@ -1,0 +1,3 @@
+[template]
+name = "uikit-app"
+description = "UIKit AppDelegate/SceneDelegate with storyboard-free programmatic UI"

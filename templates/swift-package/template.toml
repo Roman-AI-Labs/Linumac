@@ -1,0 +1,3 @@
+[template]
+name = "swift-package"
+description = "Pure SwiftPM library/executable that builds and gets LSP locally on Linux"

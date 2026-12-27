@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1218">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Linumac</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-view="files">
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Linumac</span>
+        <span id="project-name" class="project-name">…</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="conn-status" class="status-pill status-offline" title="Connection status">offline</span>
+        <button id="btn-git" class="icon-btn" title="Git" aria-label="Git">⑂</button>
+        <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
+        <button id="btn-theme" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      </div>
+    </header>
+
+    <aside class="pane explorer-pane" id="pane-files" aria-label="Files">
+      <div class="pane-header">
+        <span class="pane-title">Explorer</span>
+        <div class="pane-actions">
+          <button id="btn-new-file" class="icon-btn" title="New file">＋</button>
+          <button id="btn-new-folder" class="icon-btn" title="New folder">▱</button>
+          <button id="btn-refresh-files" class="icon-btn" title="Refresh">⟳</button>
+        </div>
+      </div>
+      <div class="search-box">
+        <input id="search-input" type="search" placeholder="Search project…" autocomplete="off">
+        <button id="btn-search" class="small-btn">Find</button>
+      </div>
+      <div id="search-results" class="search-results hidden"></div>
+      <div id="file-tree" class="file-tree" role="tree"></div>
+    </aside>
+
+    <main class="pane editor-pane" id="pane-editor" aria-label="Editor">
+      <div id="editor-tabs" class="editor-tabs"></div>
+      <div class="editor-toolbar">
+        <span id="active-path" class="active-path">No file open</span>
+        <span id="dirty-indicator" class="dirty-indicator"></span>
+        <button id="btn-save" class="small-btn" title="Save (Ctrl/Cmd+S)">Save</button>
+      </div>
+      <div id="editor-empty" class="editor-empty">
+        <p>Open a file from the explorer or create a new one.</p>
+        <p class="muted">Linumac keeps your project Xcode-compatible: <code>project.yml</code> is the source of truth.</p>
+      </div>
+      <div id="editor-wrap" class="editor-wrap hidden">
+        <pre id="line-numbers" class="line-numbers" aria-hidden="true"></pre>
+        <div class="editor-stack">
+          <pre id="highlight" class="highlight" aria-hidden="true"></pre>
+          <textarea id="editor" class="editor-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+        </div>
+      </div>
+      <div id="touch-keys" class="touch-keys" aria-label="Touch keys">
+        <button data-key="tab" data-insert="  ">Tab</button>
+        <button data-insert="{">&#123;</button>
+        <button data-insert="}">&#125;</button>
+        <button data-insert="(">(</button>
+        <button data-insert=")">)</button>
+        <button data-insert="[">[</button>
+        <button data-insert="]">]</button>
+        <button data-insert="&quot;">&quot;</button>
+        <button data-insert="'">'</button>
+        <button data-insert="@">@</button>
+        <button data-insert="#">#</button>
+        <button data-insert="/">/</button>
+        <button data-insert=":">:</button>
+        <button data-insert=";">;</button>
+        <button data-insert="&lt;">&lt;</button>
+        <button data-insert="&gt;">&gt;</button>
+        <button data-arrow="left">←</button>
+        <button data-arrow="right">→</button>
+        <button data-arrow="up">↑</button>
+        <button data-arrow="down">↓</button>
+      </div>
+    </main>
+
+    <section class="pane output-pane" id="pane-output" aria-label="Panels">
+      <div class="panel-tabs" role="tablist">
+        <button class="panel-tab active" data-panel="build" role="tab">Build</button>
+        <button class="panel-tab" data-panel="devices" role="tab">Devices</button>
+        <button class="panel-tab" data-panel="terminal" role="tab">Terminal</button>
+        <button class="panel-tab" data-panel="git" role="tab">Git</button>
+        <button class="panel-tab" data-panel="settings" role="tab">Settings</button>
+      </div>
+
+      <div id="panel-build" class="panel active">
+        <div class="build-controls">
+          <label>Backend <select id="build-backend"></select></label>
+          <label>Config <select id="build-config"><option>Debug</option><option>Release</option></select></label>
+          <label>Scheme <input id="build-scheme" type="text" placeholder="Scheme"></label>
+          <div class="row gap">
+            <button id="btn-build" class="primary-btn">Build</button>
+            <button id="btn-cancel-build" class="danger-btn hidden">Cancel</button>
+          </div>
+        </div>
+        <div id="build-status" class="build-status muted">Idle</div>
+        <div id="build-diagnostics" class="diagnostics"></div>
+        <div id="build-artifact" class="artifact-card hidden"></div>
+        <pre id="build-log" class="log-view" aria-label="Build log"></pre>
+        <div class="section-title">History</div>
+        <div id="build-history" class="build-history"></div>
+      </div>
+
+      <div id="panel-devices" class="panel">
+        <div class="row between">
+          <span class="section-title">Devices</span>
+          <button id="btn-refresh-devices" class="small-btn">Refresh</button>
+        </div>
+        <div id="device-providers" class="provider-list"></div>
+        <div id="device-list" class="device-list"></div>
+        <div class="row gap wrap">
+          <label>Artifact <select id="device-artifact"></select></label>
+        </div>
+        <div id="device-actions" class="device-actions"></div>
+        <pre id="device-log" class="log-view small" aria-label="Device log"></pre>
+      </div>
+
+      <div id="panel-terminal" class="panel">
+        <div class="row gap">
+          <button id="btn-new-terminal" class="small-btn">New terminal</button>
+          <span id="terminal-status" class="muted">No session</span>
+        </div>
+        <pre id="terminal-output" class="terminal-view" aria-label="Terminal"></pre>
+        <form id="terminal-form" class="terminal-form">
+          <input id="terminal-input" type="text" placeholder="Type a command…" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="submit" class="small-btn">Send</button>
+        </form>
+      </div>
+
+      <div id="panel-git" class="panel">
+        <div class="row between">
+          <span class="section-title">Git</span>
+          <button id="btn-git-refresh" class="small-btn">Refresh</button>
+        </div>
+        <div id="git-branch" class="muted"></div>
+        <div id="git-changes" class="git-changes"></div>
+        <pre id="git-diff" class="log-view small"></pre>
+        <div class="row gap wrap">
+          <input id="git-commit-msg" type="text" placeholder="Commit message">
+          <button id="btn-git-commit" class="small-btn">Commit all</button>
+        </div>
+        <div class="row gap wrap">
+          <input id="git-branch-name" type="text" placeholder="Branch name">
+          <button id="btn-git-branch" class="small-btn">Switch</button>
+          <button id="btn-git-branch-create" class="small-btn">Create</button>
+        </div>
+        <div class="row gap">
+          <button id="btn-git-pull" class="small-btn">Pull</button>
+          <button id="btn-git-push" class="small-btn">Push</button>
+        </div>
+      </div>
+
+      <div id="panel-settings" class="panel">
+        <div class="section-title">Project</div>
+        <div class="form-grid">
+          <label>Name <input id="cfg-name" type="text"></label>
+          <label>Bundle ID <input id="cfg-bundle" type="text"></label>
+          <label>Scheme <input id="cfg-scheme" type="text"></label>
+          <label>Deployment target <input id="cfg-deploy" type="text"></label>
+          <label>Default backend <select id="cfg-backend"></select></label>
+          <label>Configuration <select id="cfg-config"><option>Debug</option><option>Release</option></select></label>
+          <label>Prune keep <input id="cfg-prune" type="number" min="1"></label>
+        </div>
+        <button id="btn-save-config" class="primary-btn">Save project settings</button>
+
+        <div class="section-title">Backends</div>
+        <div id="backend-list" class="backend-list"></div>
+        <div class="add-backend">
+          <div class="form-grid">
+            <label>ID <input id="backend-id" type="text" placeholder="mac-mini"></label>
+            <label>Type
+              <select id="backend-type">
+                <option value="ssh-mac">ssh-mac</option>
+                <option value="github-actions">github-actions</option>
+                <option value="local-cross">local-cross</option>
+              </select>
+            </label>
+            <label>Host <input id="backend-host" type="text" placeholder="mac.local"></label>
+            <label>User <input id="backend-user" type="text" placeholder="builder"></label>
+            <label>Identity <input id="backend-identity" type="text" placeholder="~/.ssh/id_ed25519"></label>
+            <label>Team ID <input id="backend-team" type="text" placeholder="ABCDE12345"></label>
+            <label>Repo (CI) <input id="backend-repo" type="text" placeholder="owner/MyApp"></label>
+            <label>Workflow (CI) <input id="backend-workflow" type="text" placeholder="ios.yml"></label>
+            <label>SDK path (local-cross) <input id="backend-sdk" type="text" placeholder="~/ios-sdk"></label>
+          </div>
+          <button id="btn-add-backend" class="small-btn">Add / update backend</button>
+        </div>
+        <div id="doctor-info" class="doctor-info"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Primary">
+    <button class="nav-btn active" data-view="files">Files</button>
+    <button class="nav-btn" data-view="editor">Editor</button>
+    <button class="nav-btn" data-view="build">Build</button>
+    <button class="nav-btn" data-view="devices">Devices</button>
+    <button class="nav-btn" data-view="terminal">Terminal</button>
+  </nav>
+
+  <div id="login-overlay" class="overlay hidden">
+    <div class="modal">
+      <h2>Session token required</h2>
+      <p class="muted">Open the tokenized URL printed by <code>linumac serve</code>, or paste the token here.</p>
+      <form id="login-form" class="row gap">
+        <input id="login-token" type="password" placeholder="Session token" autocomplete="off">
+        <button type="submit" class="primary-btn">Connect</button>
+      </form>
+      <div id="login-error" class="error-text"></div>
+    </div>
+  </div>
+
+  <dialog id="qr-dialog" class="qr-dialog">
+    <div class="qr-content">
+      <h3>Install on iPhone</h3>
+      <div id="qr-image" class="qr-image"></div>
+      <p id="qr-url" class="qr-url"></p>
+      <div class="row gap wrap">
+        <button id="btn-copy-url" class="small-btn">Copy URL</button>
+        <button id="btn-close-qr" class="small-btn">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+[template]
+name = "empty"
+description = "Minimal scaffold for bringing an existing project"
